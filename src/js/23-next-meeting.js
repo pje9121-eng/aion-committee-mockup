@@ -1,0 +1,48 @@
+/* ---- 다음 회의 자동 계산 ---- */
+const WD = '일월화수목금토', d2 = (s) => { const p = s.split('-').map(Number); return new Date(Date.UTC(p[0], p[1] - 1, p[2])); }, dS = (d) => d.toISOString().slice(0, 10);
+const dAdd = (s, n) => { const d = d2(s); d.setUTCDate(d.getUTCDate() + n); return dS(d); };
+const dF2 = (s) => { if (!s) return '(날짜 없음)'; const d = d2(s); return d.getUTCFullYear() + '.' + (d.getUTCMonth() + 1) + '.' + d.getUTCDate() + '.(' + WD[d.getUTCDay()] + ')'; };
+const HOL = {'2027-02-08':'설 연휴', '2027-02-09':'설 대체공휴일', '2027-03-01':'삼일절', '2027-05-05':'어린이날', '2027-05-13':'부처님오신날', '2027-08-16':'광복절 대체공휴일', '2027-09-14':'추석 연휴', '2027-09-15':'추석', '2027-09-16':'추석 연휴', '2027-10-04':'개천절 대체공휴일', '2027-10-11':'한글날 대체공휴일'};
+const CAD = (() => { const D = ARC.filter((m) => m.d).map((m) => m.d).sort().slice(-20), G = {}; let mon = 0; D.forEach((d, i) => { if (d2(d).getUTCDay() === 1) mon++; if (i) { const w = (d2(d) - d2(D[i - 1])) / 864e5; G[w] = (G[w] || 0) + 1; } }); const top = Object.entries(G).sort((a, b) => b[1] - a[1])[0]; return {n:D.length, gap:+top[0], hit:top[1], mon, last:D.slice(-4)}; })();
+const LASTD = '2027-01-04';
+const nxDate = (base, gap) => { let d = dAdd(base, gap), why = ''; while (HOL[d]) { why = dF2(d) + '은 ' + HOL[d] + '이라 한 주 미룸'; d = dAdd(d, 7); } return {d, why}; };
+const NX0 = () => { const x = nxDate(LASTD, CAD.gap); return {gap:CAD.gap, d:x.d, t:'15:00', due:dAdd(x.d, -6), place:'온라인 Zoom', why:x.why, off:{}, all:true, msg:'2027-1 행정위원회 회의록을 공개합니다. 다음 회의 일정과 안건 마감을 함께 알려 드립니다.', sent:false, re:false}; };
+const nx = () => S.nx || (S.nx = NX0());
+const RE = () => { const M = RO.adm, no = ['위원04', '위원19']; return {ok:M.filter((m, k) => no.indexOf(m) < 0 && (k % 4 !== 3 || (nx().re && k % 8 !== 7))), no, wait:M.filter((m, k) => no.indexOf(m) < 0 && k % 4 === 3 && !(nx().re && k % 8 !== 7))}; };
+const depPics = () => [...new Set(agList().filter((a) => !a.fixed).map((a) => pic(a.dept)))];
+const chipP = (m, off, act) => '<button class="pc' + (off ? ' x' : '') + '" data-a="' + act + '" data-v="' + esc(m) + '" aria-pressed="' + !off + '" title="' + (off ? '다시 넣기' : '빼기') + '">' + esc(m) + '<i>' + (off ? '+' : '×') + '</i></button>';
+function distMail(sm) {
+  const X = nx(), L = agList();
+  return '<p style="white-space:pre-line">' + esc(X.msg) + '</p><b>결의 결과 ' + L.length + '건</b><table class="mt" style="margin-top:6px"><tbody>' + L.slice(0, sm ? 4 : 99).map((a, i) => '<tr><td style="white-space:nowrap">' + minNo(i) + '</td><td>' + esc(a.title) + '</td><td style="white-space:nowrap">' + (a.pid ? resWord(proj(a.pid)) || '가결' : '가결') + '</td></tr>').join('') + (sm && L.length > 4 ? '<tr><td colspan="3">외 ' + (L.length - 4) + '건</td></tr>' : '') + '</tbody></table><span class="lk">회의록 보기</span>' +
+    '<div class="nxb"><b>다음 회의: 2027-2 행정위원회</b><table class="mt" style="margin:6px 0 10px"><tbody><tr><th>일시</th><td>' + dF2(X.d) + ' ' + X.t + '</td></tr><tr><th>장소</th><td>' + esc(X.place) + '</td></tr><tr><th>안건 마감</th><td>' + dF2(X.due) + ' 퇴근 전, AION에서 제출</td></tr></tbody></table><button class="lk" data-a="rsvp" data-v="참석">참석</button><button class="lk no" data-a="rsvp" data-v="불참">불참</button></div>';
+}
+function cDist() {
+  const X = nx(), dp = depPics(), on = RO.adm.filter((m) => !X.off[m]), dn = dp.filter((m) => !X.off[m]);
+  if (S.ad < 7) return '<div class="note a">서명이 끝나면 회의록 배포와 다음 회의 공고를 여기서 한 번에 합니다.</div>';
+  if (X.sent) { const R = RE();
+    return '<div class="g2"><div><h3 class="h3">보낸 내용</h3>' + [['회의록', '2027-1 · ' + agList().length + '건 · 보관함에 공개됨'], ['다음 회의', '2027-2 · ' + dF2(X.d) + ' ' + X.t], ['안건 마감', dF2(X.due)], ['받은 사람', '위원 ' + on.length + '명, 제안부서 ' + dn.length + '명' + (X.all ? ', 교직원 게시판' : '')]].map((k) => '<div class="kv"><span>' + k[0] + '</span><div>' + k[1] + '</div></div>').join('') + '<div class="row" style="margin-top:14px">' + B('회의록 PDF', 'pdf', 'all|2027-1', 'o sm') + B('배포한 메일 보기', 'dopen', null, 'o sm') + '</div></div>' +
+      '<div><h3 class="h3">2027-2 참석 응답</h3><div class="pcl">참석 <b>' + R.ok.length + '명</b><div>' + R.ok.map((m) => rchip(esc(m), 'g')).join('') + '</div></div><div class="pcl">불참 <b>' + R.no.length + '명</b><div>' + R.no.map((m, k) => rchip(esc(m) + ' · ' + ABR[k % 3], 'r')).join('') + '</div></div><div class="pcl">아직 응답하지 않음 <b>' + R.wait.length + '명</b> ' + (R.wait.length ? B('이 사람들에게 다시 보내기', 'dre', null, 'o sm') : '') + '<div>' + R.wait.map((m) => rchip(esc(m), 'y')).join('') + '</div></div></div></div>'; }
+  const fut = []; let b = X.d; for (let i = 0; i < 3; i++) { const n = nxDate(b, X.gap); fut.push(n); b = n.d; }
+  return '<div class="dgrid"><div><section class="ds"><h4><i>1</i>회의록</h4><div class="row jb"><span>2027-1 행정위원회 회의록 · 안건 ' + agList().length + '건 · 서명 완료</span><div class="row">' + B('미리보기', 'ast', 5, 'o sm') + B('PDF', 'pdf', 'all|2027-1', 'o sm') + '</div></div></section>' +
+    '<section class="ds"><h4><i>2</i>다음 회의 ' + tg('자동으로 채움', 'bl1') + '</h4><p class="why">최근 ' + CAD.n + '회 가운데 ' + CAD.mon + '회가 월요일이었고, 간격은 ' + (CAD.gap / 7) + '주가 가장 많았습니다(' + CAD.hit + '번). 직전 회의 ' + dF2(LASTD) + '에 맞춰 채웠습니다.' + (X.why ? '<br>' + X.why : '') + '</p>' +
+    '<div class="nxg"><label>주기<select class="ta" data-nx="gap">' + [[7, '매주'], [14, '2주마다'], [21, '3주마다'], [28, '4주마다']].map((g) => '<option value="' + g[0] + '"' + (X.gap === g[0] ? ' selected' : '') + '>' + g[1] + '</option>').join('') + '</select></label><label>회의일 (' + WD[d2(X.d).getUTCDay()] + ')<input class="ta" type="date" data-nx="d" value="' + X.d + '"></label><label>시각<input class="ta" type="time" data-nx="t" value="' + X.t + '"></label><label>안건 마감 (' + WD[d2(X.due).getUTCDay()] + ')<input class="ta" type="date" data-nx="due" value="' + X.due + '"></label><label class="w">장소<input class="ta" data-nx="place" value="' + esc(X.place) + '"></label></div>' +
+    (HOL[X.d] ? '<div class="note a" style="margin-top:8px">' + dF2(X.d) + '은 ' + HOL[X.d] + '입니다. 날짜를 확인하세요.</div>' : [0, 6].indexOf(d2(X.d).getUTCDay()) >= 0 ? '<div class="note a" style="margin-top:8px">주말입니다. 날짜를 확인하세요.</div>' : X.due >= X.d ? '<div class="note a" style="margin-top:8px">안건 마감이 회의일보다 늦습니다.</div>' : '') +
+    '<p class="why">그다음 예정: ' + fut.map((f) => dF2(f.d).replace('2027.', '') + (f.why ? ' <small>(' + f.why.replace(/^2027\./, '') + ')</small>' : '')).join(' → ') + '</p></section>' +
+    '<section class="ds"><h4><i>3</i>받는 사람 <small>이름을 누르면 빼거나 다시 넣습니다</small></h4><div class="pcl">위원 <b>' + on.length + '명</b><div>' + RO.adm.map((m) => chipP(m, X.off[m], 'dxp')).join('') + '</div></div><div class="pcl">제안부서 담당자 <b>' + dn.length + '명</b><div>' + dp.map((m) => chipP(m, X.off[m], 'dxp')).join('') + '</div></div><div class="pcl"><button class="btn sm ' + (X.all ? 'bl' : 'o') + '" data-a="dall" aria-pressed="' + X.all + '">' + (X.all ? '✓ ' : '') + '교직원 게시판에도 공개</button></div></section>' +
+    '<div class="row" style="margin-top:16px">' + B('그룹웨어 메일로 열기', 'dopen', null, 'bl', X.due >= X.d || !on.length) + '<span class="why" style="margin:0">보내면 회의록 공개, 2027-2 회차 개설, 메일 발송이 함께 됩니다.</span></div></div>' +
+    '<div><div class="pvh">받는 사람에게 보이는 메일</div>' + gwBar('메일') + '<div class="gwb"><b>[행정위원회] 2027-1 회의록 공개 및 2027-2 회의 안내(' + dF2(X.d).replace('2027.', '') + ')</b>' + distMail(true) + '</div></div></div>';
+}
+/* 그룹웨어 메일 쓰기 화면(연결 모습) */
+function gwWrite(o) {
+  return '<div class="gwx"><div class="gwl"><b>메일</b>' + ['메일 쓰기', '받은 메일함', '보낸 메일함', '임시보관함'].map((x, i) => '<span class="' + (i ? '' : 'on') + '">' + x + '</span>').join('') + '<small>삼육대학교 그룹웨어<br>연결 예정 화면</small></div><div class="gwm"><div class="row" style="margin-bottom:12px">' + o.btn + '</div>' + o.rows.map((r) => '<div class="gwr"><span>' + r[0] + '</span><div>' + r[1] + '</div></div>').join('') + '<div class="gwbody">' + o.body + '</div></div></div>';
+}
+function distModal() {
+  const X = nx(), on = RO.adm.filter((m) => !X.off[m]), dn = depPics().filter((m) => !X.off[m]), pc = (L) => '<div class="pcs">' + L.map((m) => '<span class="pc">' + esc(m) + '</span>').join('') + '</div>';
+  return gwWrite({btn:X.sent ? tg('보냄 · 2027. 1. 6.', 'gr') : B('보내기', 'dsend', null, 'bl') + B('임시저장', 'toast', '임시보관함에 저장했습니다.', 'o') + '<span class="why" style="margin:0">AION에서 채운 내용입니다. 여기서 확인하고 보냅니다.</span>',
+    rows:[['받는 사람', '<b>위원 ' + on.length + '명</b>' + pc(on)], ['참조', '<b>제안부서 담당자 ' + dn.length + '명</b>' + pc(dn)], ['제목', '[행정위원회] 2027-1 회의록 공개 및 2027-2 회의 안내(' + dF2(X.d).replace('2027.', '') + ')'], ['첨부', '<span class="fc">2027-1 행정위원회 회의록.pdf</span><span class="fc">2027-2 회의 일정.ics</span>']], body:distMail()});
+}
+function rsvpModal(m) {
+  const c = m.c || 'adm', X = nx(), nxt = m.nx, t = c === 'adm' ? (nxt ? '2027-2 행정위원회' : RN0.adm) : RN0.bid, when = nxt ? dF2(X.d) + ' ' + X.t : RDT[c];
+  if (m.done) return '<div class="rsv"><div class="big">' + (m.o === '참석' ? '✓' : '–') + '</div><h3>' + m.o + '으로 응답했습니다</h3><p>' + t + ' · ' + when + '</p><p class="why">바꾸려면 메일의 단추를 다시 누르면 됩니다.</p>' + B('닫기', 'mclose', null, 'o') + '</div>';
+  return '<div class="rsv"><small class="why">메일의 「' + m.o + '」을 누르면 열리는 AION 화면입니다. 로그인하지 않아도 본인 전용 주소로 열립니다.</small><h3>위원02 위원님, ' + (m.o === '참석' ? '참석하시겠습니까?' : '참석이 어려우신가요?') + '</h3><p><b>' + t + '</b><br>' + when + '</p>' + (m.o === '불참' ? '<label class="fl" for="rwhy">불참 사유</label><select id="rwhy" class="ta" style="max-width:240px;margin:0 auto 14px">' + ['해외 출장', '학회 참석', '수업', '휴가', '그 밖'].map((x) => '<option>' + x + '</option>').join('') + '</select>' : '') + '<div class="row" style="justify-content:center">' + B(m.o + ' 확정', 'rsok', null, 'bl') + B(m.o === '참석' ? '불참으로 바꾸기' : '참석으로 바꾸기', 'rsvp', m.o === '참석' ? '불참' : '참석', 'o') + '</div></div>';
+}
